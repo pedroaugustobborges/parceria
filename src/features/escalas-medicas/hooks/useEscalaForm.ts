@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, addWeeks, addMonths, isAfter, startOfDay } from 'date-fns';
 import { useAuth } from '../../../contexts/AuthContext';
 import * as escalasService from '../services/escalasService';
 import { checkConflictingSchedules } from '../services/conflictDetectionService';
@@ -20,6 +20,7 @@ import type {
   Usuario,
   CreateEscalaInput,
   FormDraft,
+  RepeticaoFrequencia,
 } from '../types/escalas.types';
 
 // ============================================
@@ -37,7 +38,52 @@ const INITIAL_FORM_DATA: EscalaFormData = {
   horario_saida: null,
   medicos_selecionados: [],
   observacoes: '',
+  repeticao: '',
+  repeticao_ate: null,
 };
+
+// ============================================
+// Date Repetition Utility
+// ============================================
+
+/**
+ * Given a set of base dates + a repetition frequency + an end date,
+ * returns all dates (including the base dates) that fall within the period.
+ */
+export function gerarDatasRepetidas(
+  baseDates: Date[],
+  repeticao: RepeticaoFrequencia | '',
+  ateData: Date | null
+): Date[] {
+  if (!repeticao || !ateData || baseDates.length === 0) return baseDates;
+
+  const endDate = startOfDay(ateData);
+  const seen = new Set<string>();
+  const result: Date[] = [];
+
+  for (const baseDate of baseDates) {
+    let current = startOfDay(new Date(baseDate));
+
+    while (!isAfter(current, endDate)) {
+      const key = format(current, 'yyyy-MM-dd');
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(new Date(current));
+      }
+
+      switch (repeticao) {
+        case 'Semanalmente':    current = addWeeks(current, 1);  break;
+        case 'Quinzenalmente':  current = addWeeks(current, 2);  break;
+        case 'Mensalmente':     current = addMonths(current, 1); break;
+        case 'Bimestralmente':  current = addMonths(current, 2); break;
+        case 'Trimestralmente': current = addMonths(current, 3); break;
+        case 'Semestralmente':  current = addMonths(current, 6); break;
+      }
+    }
+  }
+
+  return result.sort((a, b) => a.getTime() - b.getTime());
+}
 
 const INITIAL_PREVIEW_DATA: EscalaPreviewData = {
   contrato: null,
@@ -129,6 +175,10 @@ export function useEscalaForm(props: UseEscalaFormProps): UseEscalaFormReturn {
                 : null,
               horario_saida: parsed.formData.horario_saida
                 ? new Date(parsed.formData.horario_saida)
+                : null,
+              repeticao: parsed.formData.repeticao ?? '',
+              repeticao_ate: parsed.formData.repeticao_ate
+                ? new Date(parsed.formData.repeticao_ate)
                 : null,
             });
           }
@@ -247,6 +297,8 @@ export function useEscalaForm(props: UseEscalaFormProps): UseEscalaFormReturn {
           horario_saida: horarioSaida,
           medicos_selecionados: medicosEscalados,
           observacoes: escala.observacoes || '',
+          repeticao: '',
+          repeticao_ate: null,
         });
 
         setPreviewData({
@@ -322,6 +374,22 @@ export function useEscalaForm(props: UseEscalaFormProps): UseEscalaFormReturn {
       if (!formData.medicos_selecionados || formData.medicos_selecionados.length === 0) {
         setError('Selecione pelo menos um médico');
         return false;
+      }
+
+      // Validate repetition: if frequency set, end date is required
+      if (formData.repeticao && !formData.repeticao_ate) {
+        setError('Selecione a data limite para a repetição da escala ("Até quando?")');
+        return false;
+      }
+
+      // Validate end date is after all base dates
+      if (formData.repeticao && formData.repeticao_ate) {
+        const latestBase = formData.data_inicio.reduce((latest, d) =>
+          d > latest ? d : latest, formData.data_inicio[0]);
+        if (formData.repeticao_ate <= latestBase) {
+          setError('A data "Até quando?" deve ser posterior às datas selecionadas');
+          return false;
+        }
       }
 
       // Prepare preview
@@ -418,8 +486,15 @@ export function useEscalaForm(props: UseEscalaFormProps): UseEscalaFormReturn {
         const escalasToCreate: CreateEscalaInput[] = [];
         const conflictErrors: string[] = [];
 
+        // Expand dates if repetition is configured
+        const datasEfetivas = gerarDatasRepetidas(
+          formData.data_inicio,
+          formData.repeticao,
+          formData.repeticao_ate
+        );
+
         // Check conflicts for each date-doctor combination
-        for (const dataInicio of formData.data_inicio) {
+        for (const dataInicio of datasEfetivas) {
           const dataInicioFormatada = format(dataInicio, 'yyyy-MM-dd');
 
           for (const medico of previewData.medicos) {
@@ -459,7 +534,7 @@ export function useEscalaForm(props: UseEscalaFormProps): UseEscalaFormReturn {
           await escalasService.createEscalas(escalasToCreate);
 
           const numEscalas = escalasToCreate.length;
-          const numDates = formData.data_inicio.length;
+          const numDates = datasEfetivas.length;
           const numDoctors = previewData.medicos.length;
 
           let successMessage = `${numEscalas} escala${numEscalas > 1 ? 's' : ''} criada${numEscalas > 1 ? 's' : ''} com sucesso! (${numDates} data${numDates > 1 ? 's' : ''} × ${numDoctors} médico${numDoctors > 1 ? 's' : ''})`;

@@ -111,6 +111,14 @@ export interface FilterOption {
 // Form State Types
 // ============================================
 
+export type RepeticaoFrequencia =
+  | 'Semanalmente'
+  | 'Quinzenalmente'
+  | 'Mensalmente'
+  | 'Bimestralmente'
+  | 'Trimestralmente'
+  | 'Semestralmente';
+
 export interface EscalaFormData {
   contrato_id: string;
   item_contrato_id: string;
@@ -119,6 +127,8 @@ export interface EscalaFormData {
   horario_saida: Date | null;
   medicos_selecionados: Usuario[];
   observacoes: string;
+  repeticao: RepeticaoFrequencia | '';
+  repeticao_ate: Date | null;
 }
 
 export interface EscalaPreviewData {

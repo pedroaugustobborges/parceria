@@ -5,7 +5,7 @@
  * Steps: Dados Básicos → Visualizar Escala → Confirmar
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -17,6 +17,8 @@ import {
   CardContent,
   Chip,
   Grid,
+  InputAdornment,
+  MenuItem,
   Paper,
   Stepper,
   Step,
@@ -32,9 +34,11 @@ import {
   Autocomplete,
   Alert,
   CircularProgress,
+  Divider,
   useTheme,
 } from '@mui/material';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import MultiDatePicker from 'react-multi-date-picker';
 import 'react-multi-date-picker/styles/backgrounds/bg-dark.css';
 import {
@@ -42,6 +46,7 @@ import {
   CalendarMonth,
   Check,
   Download,
+  EventRepeat,
   Info,
   Person,
   Schedule,
@@ -49,6 +54,7 @@ import {
 } from '@mui/icons-material';
 import { downloadEscalasModeloXlsx } from '../../../../utils/xlsxExport';
 import { format } from 'date-fns';
+import { gerarDatasRepetidas } from '../../hooks/useEscalaForm';
 import type {
   EscalaMedica,
   Contrato,
@@ -56,6 +62,7 @@ import type {
   Usuario,
   MedicoEscala,
   UnidadeHospitalar,
+  RepeticaoFrequencia,
 } from '../../types/escalas.types';
 
 // ============================================
@@ -70,6 +77,8 @@ export interface WizardFormData {
   horario_saida: Date | null;
   medicos_selecionados: Usuario[];
   observacoes: string;
+  repeticao: RepeticaoFrequencia | '';
+  repeticao_ate: Date | null;
 }
 
 export interface PreviewData {
@@ -111,6 +120,15 @@ export interface WizardDialogProps {
 
 const STEPS = ['Dados Básicos', 'Visualizar Escala', 'Confirmar'];
 
+const REPETICAO_OPCOES: RepeticaoFrequencia[] = [
+  'Semanalmente',
+  'Quinzenalmente',
+  'Mensalmente',
+  'Bimestralmente',
+  'Trimestralmente',
+  'Semestralmente',
+];
+
 // ============================================
 // Component
 // ============================================
@@ -139,6 +157,12 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
   isTerceiro,
 }) => {
   const theme = useTheme();
+
+  // Compute all effective dates (base dates expanded by repetition) for preview
+  const datasEfetivas = useMemo(
+    () => gerarDatasRepetidas(formData.data_inicio, formData.repeticao, formData.repeticao_ate),
+    [formData.data_inicio, formData.repeticao, formData.repeticao_ate]
+  );
 
   const handleClose = () => {
     // Dialog will not close on backdrop click or ESC, only on Cancel button
@@ -476,6 +500,96 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
               fullWidth
             />
 
+            {/* Repetir Escala */}
+            <Box>
+              <TextField
+                select
+                label="Repetir escala"
+                value={formData.repeticao}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    repeticao: e.target.value as RepeticaoFrequencia | '',
+                    repeticao_ate: null,
+                  })
+                }
+                fullWidth
+                helperText="Opcional — repete a escala com a frequência selecionada"
+                InputProps={{
+                  startAdornment: formData.repeticao ? (
+                    <InputAdornment position="start">
+                      <EventRepeat color="primary" fontSize="small" />
+                    </InputAdornment>
+                  ) : undefined,
+                }}
+              >
+                <MenuItem value="">
+                  <em>Não repetir</em>
+                </MenuItem>
+                {REPETICAO_OPCOES.map((op) => (
+                  <MenuItem key={op} value={op}>
+                    {op}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              {formData.repeticao && (
+                <Box
+                  sx={{
+                    mt: 2,
+                    pl: 2,
+                    borderLeft: '3px solid',
+                    borderColor: 'primary.main',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                  }}
+                >
+                  <DatePicker
+                    label="Até quando? *"
+                    value={formData.repeticao_ate}
+                    onChange={(date) => setFormData({ ...formData, repeticao_ate: date })}
+                    format="dd/MM/yyyy"
+                    minDate={
+                      formData.data_inicio.length > 0
+                        ? new Date(
+                            Math.max(...formData.data_inicio.map((d) => d.getTime()))
+                          )
+                        : undefined
+                    }
+                    slotProps={{
+                      textField: {
+                        fullWidth: true,
+                        required: true,
+                        helperText: 'Data limite para a repetição (inclusive)',
+                      },
+                    }}
+                  />
+
+                  {/* Live preview count */}
+                  {formData.repeticao_ate && formData.data_inicio.length > 0 && (
+                    <Alert
+                      severity="info"
+                      icon={<EventRepeat fontSize="small" />}
+                      sx={{ py: 0.75 }}
+                    >
+                      <strong>{datasEfetivas.length}</strong> data
+                      {datasEfetivas.length !== 1 ? 's' : ''} serão agendadas no total
+                      {datasEfetivas.length > 0 && (
+                        <Box
+                          component="span"
+                          sx={{ color: 'text.secondary', ml: 0.5, fontSize: '0.8rem' }}
+                        >
+                          (de {format(datasEfetivas[0], 'dd/MM/yyyy')} até{' '}
+                          {format(datasEfetivas[datasEfetivas.length - 1], 'dd/MM/yyyy')})
+                        </Box>
+                      )}
+                    </Alert>
+                  )}
+                </Box>
+              )}
+            </Box>
+
             {/* Observations */}
             <TextField
               label="Observações"
@@ -491,6 +605,7 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
         {/* Step 1: Visualizar Escala */}
         {activeStep === 1 && (
           <Box sx={{ mt: 2 }}>
+            {/* Contract summary card */}
             <Card
               sx={{
                 mb: 3,
@@ -506,24 +621,12 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
                 <Typography variant="body2" color="text.secondary" gutterBottom>
                   {previewData.contrato?.empresa}
                 </Typography>
-                <Box display="flex" gap={2} mt={2} flexWrap="wrap">
-                  {formData.data_inicio.length > 0 ? (
-                    formData.data_inicio.map((date, index) => (
-                      <Chip
-                        key={index}
-                        icon={<CalendarMonth />}
-                        label={format(date, 'dd/MM/yyyy')}
-                        color="primary"
-                      />
-                    ))
-                  ) : (
-                    <Chip icon={<CalendarMonth />} label="Nenhuma data selecionada" color="default" />
-                  )}
+                <Box display="flex" gap={1.5} mt={2} flexWrap="wrap" alignItems="center">
                   <Chip
                     icon={<Schedule />}
                     label={`${
                       formData.horario_entrada ? format(formData.horario_entrada, 'HH:mm') : ''
-                    } - ${formData.horario_saida ? format(formData.horario_saida, 'HH:mm') : ''}`}
+                    } – ${formData.horario_saida ? format(formData.horario_saida, 'HH:mm') : ''}`}
                     color="primary"
                   />
                   <Chip
@@ -534,9 +637,89 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
                     color="secondary"
                     variant="outlined"
                   />
+                  {formData.repeticao && (
+                    <Chip
+                      icon={<EventRepeat />}
+                      label={formData.repeticao}
+                      color="primary"
+                      variant="outlined"
+                    />
+                  )}
+                  {formData.repeticao && formData.repeticao_ate && (
+                    <Chip
+                      icon={<CalendarMonth />}
+                      label={`até ${format(formData.repeticao_ate, 'dd/MM/yyyy')}`}
+                      color="primary"
+                      variant="outlined"
+                      size="small"
+                    />
+                  )}
                 </Box>
               </CardContent>
             </Card>
+
+            {/* Dates section */}
+            <Box sx={{ mb: 3 }}>
+              <Box display="flex" alignItems="center" justifyContent="space-between" mb={1.5}>
+                <Typography variant="h6" fontWeight={600}>
+                  {formData.repeticao
+                    ? `Datas Agendadas (${datasEfetivas.length})`
+                    : `Datas Selecionadas (${formData.data_inicio.length})`}
+                </Typography>
+                {formData.repeticao && formData.data_inicio.length > 0 && (
+                  <Chip
+                    label={`${formData.data_inicio.length} data${formData.data_inicio.length !== 1 ? 's' : ''} base → ${datasEfetivas.length} escalas`}
+                    size="small"
+                    color="primary"
+                    sx={{ fontWeight: 600 }}
+                  />
+                )}
+              </Box>
+
+              {datasEfetivas.length === 0 ? (
+                <Chip icon={<CalendarMonth />} label="Nenhuma data selecionada" color="default" />
+              ) : (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    maxHeight: 220,
+                    overflowY: 'auto',
+                    bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.50',
+                  }}
+                >
+                  <Box display="flex" flexWrap="wrap" gap={0.75}>
+                    {datasEfetivas.map((date, index) => {
+                      const isBaseDate = formData.data_inicio.some(
+                        (d) => format(d, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                      );
+                      return (
+                        <Chip
+                          key={index}
+                          icon={<CalendarMonth />}
+                          label={format(date, 'dd/MM/yyyy')}
+                          color={isBaseDate ? 'primary' : 'default'}
+                          variant={isBaseDate ? 'filled' : 'outlined'}
+                          size="small"
+                          sx={{
+                            fontWeight: isBaseDate ? 600 : 400,
+                            fontSize: '0.75rem',
+                          }}
+                        />
+                      );
+                    })}
+                  </Box>
+                </Paper>
+              )}
+
+              {formData.repeticao && datasEfetivas.length > 0 && (
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75, display: 'block' }}>
+                  Datas destacadas (preenchidas) são as datas base selecionadas manualmente.
+                </Typography>
+              )}
+            </Box>
+
+            <Divider sx={{ mb: 3 }} />
 
             <Typography variant="h6" fontWeight={600} gutterBottom>
               Médicos Escalados ({previewData.medicos.length})
@@ -569,6 +752,25 @@ export const WizardDialog: React.FC<WizardDialogProps> = ({
                 </TableBody>
               </Table>
             </TableContainer>
+
+            {/* Totals summary */}
+            {formData.repeticao && (
+              <Alert
+                severity="success"
+                icon={<EventRepeat />}
+                sx={{ mt: 2 }}
+              >
+                Serão criadas{' '}
+                <strong>
+                  {datasEfetivas.length * previewData.medicos.length} escalas
+                </strong>{' '}
+                ao total — {datasEfetivas.length} data
+                {datasEfetivas.length !== 1 ? 's' : ''} ×{' '}
+                {previewData.medicos.length} médico
+                {previewData.medicos.length !== 1 ? 's' : ''}, com repetição{' '}
+                <strong>{formData.repeticao.toLowerCase()}</strong>.
+              </Alert>
+            )}
 
             {formData.observacoes && (
               <Box mt={3}>
