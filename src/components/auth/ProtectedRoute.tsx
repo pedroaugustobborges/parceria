@@ -24,7 +24,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowAllAuthenticated = false,
   allowContratosAccess = false,
 }) => {
-  const { user, userProfile, loading, isAdmin, isAdminAgir, isAdminAgirCorporativo, isAdminTerceiro, isTerceiro } = useAuth();
+  const { user, userProfile, loading, isAdmin, isAdminAgir, isAdminAgirCorporativo, isAdminTerceiro, isTerceiro, isAssistenteTerceiro } = useAuth();
 
   if (loading) {
     return (
@@ -62,8 +62,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/escalas" replace />;
   }
 
-  // For Escalas Médicas: allow admin, admin-terceiro, and terceiro users
-  if (allowEscalasAccess && !isAdminAgir && !isAdminTerceiro && !isTerceiro) {
+  // For Escalas Médicas: allow admin, admin-terceiro, terceiro, and assistente-terceiro users
+  if (allowEscalasAccess && !isAdminAgir && !isAdminTerceiro && !isTerceiro && !isAssistenteTerceiro) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -74,6 +74,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // Block administrador-terceiro from accessing pages except Escalas, Contratos, and allowed pages
   if (isAdminTerceiro && !allowEscalasAccess && !allowContratosAccess && !allowAllAuthenticated) {
+    return <Navigate to="/escalas" replace />;
+  }
+
+  // Block assistente-terceiro from accessing pages except Escalas
+  if (isAssistenteTerceiro && !allowEscalasAccess && !allowAllAuthenticated) {
     return <Navigate to="/escalas" replace />;
   }
 

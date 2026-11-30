@@ -139,6 +139,7 @@ export interface DetailsDialogProps {
   isAdminAgirCorporativo?: boolean;
   isAdminAgirPlanta?: boolean;
   isAdminTerceiro: boolean;
+  isAssistenteTerceiro?: boolean;
   isTerceiro?: boolean;
   contratoItens?: ContratoItem[];
   medicosCodigosMV?: Record<string, string | null>;
@@ -170,6 +171,7 @@ export const DetailsDialog: React.FC<DetailsDialogProps> = ({
   isAdminAgirCorporativo = false,
   isAdminAgirPlanta = false,
   isAdminTerceiro,
+  isAssistenteTerceiro = false,
   isTerceiro: _isTerceiro = false,
   contratoItens = [],
   medicosCodigosMV = {},
@@ -531,8 +533,8 @@ export const DetailsDialog: React.FC<DetailsDialogProps> = ({
               </Card>
             </Grid>
 
-            {/* Valor Card */}
-            {(() => {
+            {/* Valor Card — hidden for assistente-terceiro */}
+            {!isAssistenteTerceiro && (() => {
               const billingQty = calculateEscalaBillingQuantity(escala, contratoItem?.unidade_medida);
               const valorTotal = billingQty * valorUnitario;
               const isGlosa =

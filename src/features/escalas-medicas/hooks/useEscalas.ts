@@ -108,7 +108,9 @@ export interface UseEscalasReturn {
 // ============================================
 
 export function useEscalas(): UseEscalasReturn {
-  const { isAdminTerceiro, isTerceiro, userProfile, userContratoIds, isAdminAgirCorporativo, isAdminAgirPlanta } = useAuth();
+  const { isAdminTerceiro, isAssistenteTerceiro, isTerceiro, userProfile, userContratoIds, isAdminAgirCorporativo, isAdminAgirPlanta } = useAuth();
+  // Treat assistente-terceiro the same as admin-terceiro for data-access filtering (contract scope)
+  const isAdminTerceiroEfetivo = isAdminTerceiro || isAssistenteTerceiro;
 
   // ============================================
   // Data State
@@ -233,7 +235,7 @@ export function useEscalas(): UseEscalasReturn {
 
   const loadAuxiliaryData = useCallback(async () => {
     try {
-      const data = await escalasService.loadAuxiliaryData(userContratoIds, isAdminTerceiro);
+      const data = await escalasService.loadAuxiliaryData(userContratoIds, isAdminTerceiroEfetivo);
       setContratos(data.contratos);
       setUnidades(data.unidades);
       setTodosItensContrato(data.todosItensContrato);
@@ -243,7 +245,7 @@ export function useEscalas(): UseEscalasReturn {
     }
   }, [
     userContratoIds,
-    isAdminTerceiro,
+    isAdminTerceiroEfetivo,
     setContratos,
     setUnidades,
     setTodosItensContrato,
@@ -319,7 +321,7 @@ export function useEscalas(): UseEscalasReturn {
         dataFim: filters.filtroDataFim,
         userContratoIds,
         userCpf: userProfile?.cpf,
-        isAdminTerceiro,
+        isAdminTerceiro: isAdminTerceiroEfetivo,
         isTerceiro,
         isAdminAgirCorporativo,
         isAdminAgirPlanta,
@@ -366,7 +368,7 @@ export function useEscalas(): UseEscalasReturn {
     unidades,
     userContratoIds,
     userProfile?.cpf,
-    isAdminTerceiro,
+    isAdminTerceiroEfetivo,
     isTerceiro,
     isAdminAgirCorporativo,
     isAdminAgirPlanta,

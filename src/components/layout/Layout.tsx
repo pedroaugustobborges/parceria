@@ -67,7 +67,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mudarSenhaOpen, setMudarSenhaOpen] = useState(false);
   const [senhaJaAlterada, setSenhaJaAlterada] = useState(true);
-  const { userProfile, signOut, isAdminAgir, isAdminAgirCorporativo, isAdminTerceiro, isTerceiro } =
+  const { userProfile, signOut, isAdminAgir, isAdminAgirCorporativo, isAdminTerceiro, isAssistenteTerceiro, isTerceiro } =
     useAuth();
   const { mode, toggleTheme } = useThemeMode();
   const navigate = useNavigate();
@@ -177,6 +177,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       },
       "administrador-agir-planta": { label: "Admin de Unidade", color: "info" },
       "administrador-terceiro": { label: "Admin Terceiro", color: "secondary" },
+      "assistente-terceiro": { label: "Assistente Terceiro", color: "warning" },
       terceiro: { label: "Terceiro", color: "default" },
     };
     return roles[tipo] || { label: tipo, color: "default" };
@@ -218,6 +219,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           // For administrador-terceiro: show Escalas Medicas and Contratos (read-only)
           if (isAdminTerceiro && item.path !== "/escalas" && item.path !== "/contratos") return null;
 
+          // For assistente-terceiro: show only Escalas Medicas
+          if (isAssistenteTerceiro && item.path !== "/escalas") return null;
+
           // For terceiro: show only Escalas Medicas
           if (isTerceiro && item.path !== "/escalas") return null;
 
@@ -226,9 +230,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           if ((item as any).corporativoOnly && !isAdminAgirCorporativo)
             return null;
 
-          // Custom visibility for Escalas Médicas - show for admin, admin-terceiro, and terceiro
+          // Custom visibility for Escalas Médicas - show for admin, admin-terceiro, assistente-terceiro, and terceiro
           if ((item as any).customVisibility && item.path === "/escalas") {
-            if (!isAdminAgir && !isAdminTerceiro && !isTerceiro) return null;
+            if (!isAdminAgir && !isAdminTerceiro && !isAssistenteTerceiro && !isTerceiro) return null;
           }
 
           // Custom visibility for Contratos - show for admin and administrador-terceiro

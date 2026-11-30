@@ -23,6 +23,7 @@ export interface EscalasHeaderProps {
   onExportExcel: () => void;
   onExportPDF: () => void;
   canExport: boolean;
+  hideExports?: boolean;
 
   // Status recalculation
   onRecalcularStatus: () => void;
@@ -42,6 +43,7 @@ export const EscalasHeader: React.FC<EscalasHeaderProps> = ({
   onExportExcel,
   onExportPDF,
   canExport,
+  hideExports = false,
   onRecalcularStatus,
   recalculando,
   showRecalcular,
@@ -67,51 +69,55 @@ export const EscalasHeader: React.FC<EscalasHeaderProps> = ({
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1 }}>
-        {/* Excel Export */}
-        <Tooltip title="Exportar dados filtrados em Excel">
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<FileDownload />}
-              onClick={onExportExcel}
-              disabled={!canExport}
-              sx={{
-                height: 42,
-                borderColor: '#10b981',
-                color: '#10b981',
-                '&:hover': {
-                  borderColor: '#059669',
-                  bgcolor: 'rgba(16, 185, 129, 0.08)',
-                },
-              }}
-            >
-              Excel
-            </Button>
-          </span>
-        </Tooltip>
+        {/* Excel Export — hidden for assistente-terceiro */}
+        {!hideExports && (
+          <Tooltip title="Exportar dados filtrados em Excel">
+            <span>
+              <Button
+                variant="outlined"
+                startIcon={<FileDownload />}
+                onClick={onExportExcel}
+                disabled={!canExport}
+                sx={{
+                  height: 42,
+                  borderColor: '#10b981',
+                  color: '#10b981',
+                  '&:hover': {
+                    borderColor: '#059669',
+                    bgcolor: 'rgba(16, 185, 129, 0.08)',
+                  },
+                }}
+              >
+                Excel
+              </Button>
+            </span>
+          </Tooltip>
+        )}
 
-        {/* PDF Export */}
-        <Tooltip title="Exportar dados filtrados em PDF">
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<PictureAsPdf />}
-              onClick={onExportPDF}
-              disabled={!canExport}
-              sx={{
-                height: 42,
-                borderColor: 'error.main',
-                color: 'error.main',
-                '&:hover': {
-                  borderColor: 'error.dark',
-                  bgcolor: 'error.50',
-                },
-              }}
-            >
-              PDF
-            </Button>
-          </span>
-        </Tooltip>
+        {/* PDF Export — hidden for assistente-terceiro */}
+        {!hideExports && (
+          <Tooltip title="Exportar dados filtrados em PDF">
+            <span>
+              <Button
+                variant="outlined"
+                startIcon={<PictureAsPdf />}
+                onClick={onExportPDF}
+                disabled={!canExport}
+                sx={{
+                  height: 42,
+                  borderColor: 'error.main',
+                  color: 'error.main',
+                  '&:hover': {
+                    borderColor: 'error.dark',
+                    bgcolor: 'error.50',
+                  },
+                }}
+              >
+                PDF
+              </Button>
+            </span>
+          </Tooltip>
+        )}
 
         {/* Recalculate Status */}
         {showRecalcular && (

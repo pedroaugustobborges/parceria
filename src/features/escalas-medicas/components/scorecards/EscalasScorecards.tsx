@@ -45,6 +45,7 @@ export interface EscalasScorecardsProps {
   metrics: ScorecardMetrics;
   isAdminAgirCorporativo?: boolean;
   isAdminAgirPlanta?: boolean;
+  hideMoneyValues?: boolean;
 }
 
 // ============================================
@@ -55,6 +56,7 @@ export const EscalasScorecards: React.FC<EscalasScorecardsProps> = ({
   metrics,
   isAdminAgirCorporativo = false,
   isAdminAgirPlanta = false,
+  hideMoneyValues = false,
 }) => {
   const canSeeExcluida = isAdminAgirCorporativo || isAdminAgirPlanta;
 
@@ -189,28 +191,54 @@ export const EscalasScorecards: React.FC<EscalasScorecardsProps> = ({
                     </Typography>
 
                     {/* Value */}
-                    <Box display="flex" alignItems="baseline" gap={0.5} mt={0.5} flexWrap="wrap">
-                      <Typography
-                        sx={{
-                          fontWeight: 700,
-                          color: card.color,
-                          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
-                          lineHeight: 1.2,
-                        }}
-                      >
-                        R$
-                      </Typography>
-                      <Typography
-                        sx={{
-                          fontWeight: 700,
-                          color: card.color,
-                          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
-                          lineHeight: 1.2,
-                        }}
-                      >
-                        {formatCurrency(card.metrics.valor)}
-                      </Typography>
-                    </Box>
+                    {hideMoneyValues ? (
+                      <Box display="flex" alignItems="baseline" gap={0.5} mt={0.5} flexWrap="wrap">
+                        <Typography
+                          sx={{
+                            fontWeight: 700,
+                            color: card.color,
+                            fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {card.metrics.horas.toFixed(1)}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            fontWeight: 500,
+                            color: card.color,
+                            fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                            lineHeight: 1.2,
+                            opacity: 0.8,
+                          }}
+                        >
+                          h
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <Box display="flex" alignItems="baseline" gap={0.5} mt={0.5} flexWrap="wrap">
+                        <Typography
+                          sx={{
+                            fontWeight: 700,
+                            color: card.color,
+                            fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          R$
+                        </Typography>
+                        <Typography
+                          sx={{
+                            fontWeight: 700,
+                            color: card.color,
+                            fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {formatCurrency(card.metrics.valor)}
+                        </Typography>
+                      </Box>
+                    )}
                   </Box>
 
                   {/* Icon */}
@@ -236,18 +264,20 @@ export const EscalasScorecards: React.FC<EscalasScorecardsProps> = ({
                 </Box>
 
                 {/* Footer Row */}
-                <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap">
-                  {/* Hours */}
-                  <Box display="flex" alignItems="center" gap={0.5}>
-                    <AccessTime sx={{ fontSize: { xs: 14, sm: 16 }, color: '#9ca3af' }} />
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-                    >
-                      {card.metrics.horas.toFixed(1)}h
-                    </Typography>
-                  </Box>
+                <Box display="flex" alignItems="center" justifyContent={hideMoneyValues ? 'flex-end' : 'space-between'} gap={1} flexWrap="wrap">
+                  {/* Hours — only shown when money values are visible (otherwise hours is the primary) */}
+                  {!hideMoneyValues && (
+                    <Box display="flex" alignItems="center" gap={0.5}>
+                      <AccessTime sx={{ fontSize: { xs: 14, sm: 16 }, color: '#9ca3af' }} />
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+                      >
+                        {card.metrics.horas.toFixed(1)}h
+                      </Typography>
+                    </Box>
+                  )}
 
                   {/* Count Chip */}
                   <Chip
@@ -269,8 +299,8 @@ export const EscalasScorecards: React.FC<EscalasScorecardsProps> = ({
         })}
       </Box>
 
-      {/* Escalas Pagas — full-width spotlight card */}
-      <Card
+      {/* Escalas Pagas — full-width spotlight card (hidden for assistente-terceiro) */}
+      {!hideMoneyValues && <Card
         sx={{
           borderLeft: '4px solid #10b981',
           transition: 'all 0.3s',
@@ -349,7 +379,7 @@ export const EscalasScorecards: React.FC<EscalasScorecardsProps> = ({
             </Box>
           </Box>
         </CardContent>
-      </Card>
+      </Card>}
     </Box>
   );
 };

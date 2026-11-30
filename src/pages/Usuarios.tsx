@@ -1195,6 +1195,7 @@ const Usuarios: React.FC = () => {
     "administrador-agir-corporativo": "Admin Corporativo",
     "administrador-agir-planta": "Admin Unidade",
     "administrador-terceiro": "Admin Terceiro",
+    "assistente-terceiro": "Assistente Terceiro",
     terceiro: "Terceiro",
   };
 
@@ -1717,7 +1718,7 @@ const Usuarios: React.FC = () => {
               {selectedUser.email &&
                 (isAdminAgirCorporativo ||
                   (isAdminAgirPlanta &&
-                    ["administrador-terceiro", "terceiro"].includes(
+                    ["administrador-terceiro", "assistente-terceiro", "terceiro"].includes(
                       selectedUser.tipo,
                     ))) && (
                   <Button
@@ -1812,6 +1813,9 @@ const Usuarios: React.FC = () => {
                 </MenuItem>
                 <MenuItem value="administrador-terceiro">
                   Administrador Terceiro
+                </MenuItem>
+                <MenuItem value="assistente-terceiro">
+                  Assistente Terceiro
                 </MenuItem>
                 <MenuItem value="terceiro">Terceiro</MenuItem>
               </Select>
@@ -2060,6 +2064,22 @@ const Usuarios: React.FC = () => {
               </Alert>
             )}
 
+            {formData.tipo === "assistente-terceiro" && !editMode && (
+              <Alert severity="info" icon={false}
+                sx={{ borderLeft: "4px solid", borderColor: "warning.main", bgcolor: "warning.50" }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Assistente Terceiro
+                </Typography>
+                <Typography variant="body2">
+                  Acessa apenas a página de <strong>Escalas Médicas</strong>.
+                  Pode criar e gerenciar escalas, mas{" "}
+                  <strong>não visualiza valores financeiros</strong> (R$, PDF e
+                  Excel desabilitados).
+                </Typography>
+              </Alert>
+            )}
+
             {formData.tipo === "terceiro" && !editMode && (
               <Alert severity="info">
                 <Typography variant="body2">
@@ -2112,7 +2132,9 @@ const Usuarios: React.FC = () => {
                     ? "Criar Administrador de Unidade"
                     : formData.tipo === "administrador-terceiro"
                       ? "Criar Administrador Terceiro"
-                      : "Criar Terceiro"}
+                      : formData.tipo === "assistente-terceiro"
+                        ? "Criar Assistente Terceiro"
+                        : "Criar Terceiro"}
           </Button>
         </DialogActions>
       </Dialog>

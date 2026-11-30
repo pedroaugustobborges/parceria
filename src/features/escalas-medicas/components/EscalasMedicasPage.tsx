@@ -51,7 +51,7 @@ import type { EscalaMedica, StatusEscala, CsvPreviewRow, CsvValidatedRow, Usuari
 // ============================================
 
 export const EscalasMedicasPage: React.FC = () => {
-  const { isAdminAgir, isAdminTerceiro, isTerceiro, isAdminAgirCorporativo, isAdminAgirPlanta, unidadeHospitalarId } = useAuth();
+  const { isAdminAgir, isAdminTerceiro, isAssistenteTerceiro, isTerceiro, isAdminAgirCorporativo, isAdminAgirPlanta, unidadeHospitalarId } = useAuth();
 
   // ============================================
   // Main Data Hook
@@ -562,6 +562,7 @@ export const EscalasMedicasPage: React.FC = () => {
           onExportExcel={handleExportExcel}
           onExportPDF={handleExportPDF}
           canExport={escalas.escalasFiltradas.length > 0}
+          hideExports={isAssistenteTerceiro}
           onRecalcularStatus={handleRecalcularStatus}
           recalculando={escalas.recalculando}
           showRecalcular={isAdminAgir}
@@ -629,6 +630,7 @@ export const EscalasMedicasPage: React.FC = () => {
               metrics={escalas.metrics}
               isAdminAgirCorporativo={isAdminAgirCorporativo}
               isAdminAgirPlanta={isAdminAgirPlanta}
+              hideMoneyValues={isAssistenteTerceiro}
             />
 
             {/* Bulk Actions */}
@@ -891,6 +893,7 @@ export const EscalasMedicasPage: React.FC = () => {
           isAdminAgirCorporativo={isAdminAgirCorporativo}
           isAdminAgirPlanta={isAdminAgirPlanta}
           isAdminTerceiro={isAdminTerceiro}
+          isAssistenteTerceiro={isAssistenteTerceiro}
           isTerceiro={isTerceiro}
           onEdit={(escala) => {
             handleCloseDetailsDialog();

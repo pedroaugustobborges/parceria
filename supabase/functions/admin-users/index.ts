@@ -158,8 +158,8 @@ Deno.serve(async (req: Request) => {
       }
 
       if (isPlanta) {
-        // Admin de planta só pode redefinir senhas de admin-terceiro e terceiro
-        if (!["administrador-terceiro", "terceiro"].includes(targetProfile.tipo)) {
+        // Admin de planta só pode redefinir senhas de admin-terceiro, assistente-terceiro e terceiro
+        if (!["administrador-terceiro", "assistente-terceiro", "terceiro"].includes(targetProfile.tipo)) {
           return json({ error: "Sem permissão para redefinir a senha deste tipo de usuário" }, 403);
         }
 

@@ -15,6 +15,7 @@ interface AuthContextType {
   isAdminAgirCorporativo: boolean;
   isAdminAgirPlanta: boolean;
   isAdminTerceiro: boolean;
+  isAssistenteTerceiro: boolean;
   isTerceiro: boolean;
   unidadeHospitalarId: string | null;
 }
@@ -132,6 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAdminAgirCorporativo = userProfile?.tipo === 'administrador-agir-corporativo';
   const isAdminAgirPlanta = userProfile?.tipo === 'administrador-agir-planta';
   const isAdminTerceiro = userProfile?.tipo === 'administrador-terceiro';
+  const isAssistenteTerceiro = userProfile?.tipo === 'assistente-terceiro';
   const isTerceiro = userProfile?.tipo === 'terceiro';
   const isAdminAgir = isAdminAgirCorporativo || isAdminAgirPlanta; // Backward compatibility
   const isAdmin = isAdminAgir || isAdminTerceiro;
@@ -149,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAdminAgirCorporativo,
     isAdminAgirPlanta,
     isAdminTerceiro,
+    isAssistenteTerceiro,
     isTerceiro,
     unidadeHospitalarId,
   };

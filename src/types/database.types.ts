@@ -1206,6 +1206,7 @@ export type UserRole =
   | 'administrador-agir-corporativo'
   | 'administrador-agir-planta'
   | 'administrador-terceiro'
+  | 'assistente-terceiro'
   | 'terceiro'
 export type ItemContrato = Database['public']['Tables']['itens_contrato']['Row']
 export type ContratoItem = Database['public']['Tables']['contrato_itens']['Row']
